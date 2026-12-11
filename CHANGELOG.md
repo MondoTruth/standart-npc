@@ -1,5 +1,10 @@
 # standart-npc Changelog
 
+## Next version
+
+### Renewal and Pre-renewal
+- Universal Enchanter: an occupied enchant socket can now be overwritten with a new stone after a confirmation (the old stone is destroyed). Regular gear's card slots are still left for cards.
+
 ## 5.0.7
 
 Needs Ragnarok Offline 1.7.0 or newer.

@@ -55,10 +55,12 @@ const CARD_TEST = { knife: 1202, keep: 4001, pull: 4002 };   // Knife [4], Porin
 // bound Yellow Potions to dispose of, and a plain Jellopy that is only
 // offered under "Show all items". IDs from the fork's db/re and db/pre-re item_db.
 const PREM_TEST = { gauche: 1207, potion: 503, jellopy: 909 };
-// Universal Enchanter (#46): a slotless Hat on the head, a slotless Cotton
-// Shirt on the body, a Shard of Agility Jewel in the bag (Renewal only;
-// checked in the fork's re/pre-re item_db: Hat and Cotton Shirt in both).
-const ENCH_TEST = { hat: 2220, shirt: 2301, jewel: 27422, stone: 953 };  // stone: Stone Heart, an Etc material in both eras
+// Universal Enchanter (#46): a +3 Hat on the head with STR+1 in its first
+// enchant socket, a slotless Cotton Shirt on the body, a Shard of Agility
+// Jewel in the bag (Renewal only), and STR+2 plus a Stone Heart (Etc) in the
+// bag. Hat, Cotton Shirt, STR+1/2 and Stone Heart are in the fork's
+// re/pre-re item_db.
+const ENCH_TEST = { hat: 2220, shirt: 2301, jewel: 27422, stone: 953, old: 4700, fresh: 4701 };
 // Universal Enchanter's Add a slot (#111): a Slotting Advertisement and a
 // Mantle (2307 -> slotted Mantle 2308, on the slot list) in the bag; both
 // IDs in the fork's re/pre-re item_db.
@@ -246,7 +248,7 @@ function setUpCharacter(era) {
         + ` DELETE FROM char_reg_str WHERE char_id=${id} AND \`key\` LIKE 'BB\\_%';`
         + ` DELETE FROM char_reg_num WHERE char_id=${id} AND \`key\`='SNPC_WelcomeGift';`
         + ` UPDATE inventory SET equip=0 WHERE char_id=${id} AND (equip & (34 | 256 | 16)) <> 0;`
-        + ` DELETE FROM inventory WHERE char_id=${id} AND nameid IN (${CARD_TEST.knife}, ${CARD_TEST.keep}, ${CARD_TEST.pull}, ${ENCH_TEST.hat}, ${ENCH_TEST.shirt}, ${ENCH_TEST.jewel}, ${ENCH_TEST.stone}, ${SLOT_TEST.coupon}, ${SLOT_TEST.mantle}, ${SMUG_TEST.mask}, ${SMUG_TEST.gems}, ${SMUG_TEST.free}, ${PREM_TEST.gauche}, ${PREM_TEST.potion}, ${PREM_TEST.jellopy}, ${GRADE_TEST.armor6}, ${GRADE_TEST.weapon5});`
+        + ` DELETE FROM inventory WHERE char_id=${id} AND nameid IN (${CARD_TEST.knife}, ${CARD_TEST.keep}, ${CARD_TEST.pull}, ${ENCH_TEST.hat}, ${ENCH_TEST.shirt}, ${ENCH_TEST.jewel}, ${ENCH_TEST.stone}, ${ENCH_TEST.old}, ${ENCH_TEST.fresh}, ${SLOT_TEST.coupon}, ${SLOT_TEST.mantle}, ${SMUG_TEST.mask}, ${SMUG_TEST.gems}, ${SMUG_TEST.free}, ${PREM_TEST.gauche}, ${PREM_TEST.potion}, ${PREM_TEST.jellopy}, ${GRADE_TEST.armor6}, ${GRADE_TEST.weapon5});`
         + ` DELETE FROM char_reg_num WHERE char_id=${id} AND \`key\` LIKE 'SNPC\\_Smuggler%';`
         // Plagiarism Master's run leaves copied skills and a Shadow Chaser's skills.
         + ` DELETE FROM char_reg_num WHERE char_id=${id} AND \`key\` IN ('CLONE_SKILL', 'CLONE_SKILL_LV', 'REPRODUCE_SKILL', 'REPRODUCE_SKILL_LV');`
@@ -255,7 +257,8 @@ function setUpCharacter(era) {
         + ` INSERT INTO inventory (char_id, nameid, amount, equip, identify) VALUES (${id}, ${SMUG_TEST.mask}, 1, ${SMUG_TEST.worn}, 1), (${id}, ${SMUG_TEST.gems}, ${SMUG_TEST.gemsNeeded}, 0, 1);`
         + ` INSERT INTO inventory (char_id, nameid, amount, equip, identify, refine, card0, card1)`
         + ` VALUES (${id}, ${CARD_TEST.knife}, 1, 2, 1, 5, ${CARD_TEST.keep}, ${CARD_TEST.pull});`
-        + ` INSERT INTO inventory (char_id, nameid, amount, equip, identify) VALUES (${id}, ${ENCH_TEST.hat}, 1, 256, 1), (${id}, ${ENCH_TEST.shirt}, 1, 16, 1);`
+        + ` INSERT INTO inventory (char_id, nameid, amount, equip, identify, refine, card0) VALUES (${id}, ${ENCH_TEST.hat}, 1, 256, 1, 3, ${ENCH_TEST.old});`
+        + ` INSERT INTO inventory (char_id, nameid, amount, equip, identify) VALUES (${id}, ${ENCH_TEST.shirt}, 1, 16, 1), (${id}, ${ENCH_TEST.fresh}, 1, 0, 1);`
         + ` INSERT INTO inventory (char_id, nameid, amount, equip, identify, refine, bound) VALUES (${id}, ${PREM_TEST.gauche}, 1, 0, 1, 3, 1),`
         + ` (${id}, ${PREM_TEST.potion}, 5, 0, 1, 0, 1), (${id}, ${PREM_TEST.jellopy}, 1, 0, 1, 0, 0);`
         + ` INSERT INTO inventory (char_id, nameid, amount, equip, identify) VALUES (${id}, ${ENCH_TEST.stone}, 1, 0, 1),`
@@ -550,6 +553,38 @@ function runEra(era) {
                 check(Array.isArray(body) && !body.some(t => t.includes('Agility Jewel')), 'Universal Enchanter: not for the Armor', JSON.stringify(body).slice(-200));
             }
             check(Array.isArray(head) && !head.some(t => t.includes('Stone Heart')), 'Universal Enchanter: no Etc items (Stone Heart)', JSON.stringify(head).slice(-200));
+        }
+        // Overwriting an occupied enchant socket: the Hat has STR+1 in
+        // Socket 1. Cancelling keeps it; confirming replaces it with STR+2.
+        {
+            const swap = confirm => ev(`(async () => {
+                await snpc.talk('Universal Enchanter');
+                await snpc.go('Regular Gear');
+                await snpc.go('Top Headgear');
+                let sock = snpc.view();
+                for (let i = 0; i < 10 && !sock.menu.some(m => m.text.startsWith('Socket 1')); i++)
+                    sock = sock.next ? await snpc.next() : snpc.view();
+                const sockLabel = (sock.menu.find(m => m.text.startsWith('Socket 1')) || {}).text || '';
+                await snpc.pick('Socket 1');
+                await snpc.go('STR+2');
+                let v = snpc.view();
+                for (let i = 0; i < 10 && !v.menu.length && v.next; i++) v = await snpc.next();
+                const prompt = v.text;
+                await snpc.pick('${confirm ? 'Yes' : 'Cancel'}');
+                v = snpc.view();
+                for (let i = 0; i < 10 && v.next; i++) v = await snpc.next();
+                const said = snpc.view().text;
+                await snpc.close();
+                return { sockLabel, prompt, said };
+            })()`);
+            const kept = swap(false);
+            check(kept.sockLabel === 'Socket 1 [STR+1]'
+                && kept.prompt.includes('Socket 1 already holds STR+1') && kept.prompt.includes('Replace it with STR+2')
+                && kept.prompt.includes('old stone will be destroyed'),
+                'Universal Enchanter: warns before overwriting an occupied socket', JSON.stringify(kept).slice(-250));
+            const swapped = swap(true);
+            check(swapped.said && swapped.said.includes('Enchantment replaced!'),
+                'Universal Enchanter: confirms the overwrite', JSON.stringify(swapped).slice(-200));
         }
         // Add a slot (#111) is offered only with cash-shop-extended, which
         // the test world does not load: hidden here, though the Tester
@@ -1041,6 +1076,14 @@ function runEra(era) {
         check(tickets === '0', 'Episode Valkyrie: the tickets are used up', `${tickets} left`);
         const ring = sqlOne(`SELECT COALESCE(SUM(amount),0) FROM inventory WHERE char_id=${charId} AND nameid=${VALK_TEST.ring}`);
         check(ring === '1', 'Episode Valkyrie: 13.2 gives the Ring of the Ancient Wise King', `${ring} rings`);
+    }
+    if (want('enchanter')) {
+        const col = name => sqlOne(`SELECT ${name} FROM inventory WHERE char_id=${charId} AND nameid=${ENCH_TEST.hat}`);
+        const left = sqlOne(`SELECT COALESCE(SUM(amount),0) FROM inventory WHERE char_id=${charId} AND nameid=${ENCH_TEST.fresh} AND card0=0`);
+        const state = { card0: col('card0'), card1: col('card1'), refine: col('refine'), equip: col('equip') };
+        check(state.card0 === String(ENCH_TEST.fresh) && state.card1 === '0'
+            && state.refine === (want('grade') ? '6' : '3') && state.equip === '256' && left === '0',
+            'Universal Enchanter: Hat socket 1 holds STR+2, refine kept, stone consumed', JSON.stringify({ state, left }));
     }
     if (want('grade')) {
         const count = nameid => sqlOne(`SELECT COALESCE(SUM(amount),0) FROM inventory WHERE char_id=${charId} AND nameid=${nameid}`);

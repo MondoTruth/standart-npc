@@ -97,7 +97,7 @@ Everything is on after install. To change it: **Settings → Mods → standart-n
 | | NPC | What it does | Location |
 |:-:|---|---|---|
 | 📊 | **Grade Refiner** | Refines with refine tickets (the +5 to +19 Weapon and Armor Certificates, and the [ROS] tickets for level 5 weapons and level 2 armor) up to the ticket's level, with no chance of failure. Renewal: also opens the game's grading and refining windows. Pre-renewal: tickets only, +5 to +9 and +11 (the others don't exist there). | Prontera (164, 166) |
-| 💎 | **Universal Enchanter** | Attach an Enchant/Class Stone (or similar item) to costume, shadow or regular gear, for free. Keeps the refine level. With cash-shop-extended: add a slot to the equipment the official slotting NPCs work on, for a Slotting Advertisement (their success chance; a failure only uses up the coupon). | Prontera (164, 169) |
+| 💎 | **Universal Enchanter** | Attach an Enchant/Class Stone (or similar item) to costume, shadow or regular gear, or overwrite an existing enchant (the old stone is destroyed), for free. Keeps the refine level. With cash-shop-extended: add a slot to the equipment the official slotting NPCs work on, for a Slotting Advertisement (their success chance; a failure only uses up the coupon). | Prontera (164, 169) |
 | 🔥 | **Elemental Endower** | Endows your weapon with an element for an hour, works on carded weapons too. Can also remove an endow for free. Portable Elemental Converter scrolls: the Cash Shop with cash-shop-extended; without it he sells them himself (5,000z). | Prontera (147, 166) |
 
 #### 🥊 Training
