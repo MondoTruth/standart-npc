@@ -4,8 +4,10 @@
 //===== Description: =========================================
 //= Free -- no Zeny cost, just consumes the stone used. Accepts
 //= any inventory item (Class Stones, Garment Stones, Essences,
-//= Fixed Casting, Nebula Stones, etc.) and attaches it to an
-//= empty socket of equipped Costume, Shadow, or Regular gear.
+//= Fixed Casting, Nebula Stones, etc.) and attaches it to a
+//= socket of equipped Costume, Shadow, or Regular gear. An
+//= occupied enchant socket can be overwritten after a
+//= confirmation; the old stone is destroyed.
 //= Regular gear: only the sockets after its card slots, so the
 //= card slots stay for cards.
 //= Offered: enchant-type items, the enchants the item db leaves
@@ -170,12 +172,6 @@ prontera,164,169,4	script	Universal Enchanter	10182,{
     .@sock_choice = select(.@sock_str$) - 1;
     if (.@sock_choice >= 4) close;
 
-    if (.@sock[.@sock_choice] > 0) {
-        mes "[Universal Enchanter]";
-        mes "That socket is already occupied!";
-        close;
-    }
-
     // Step 3: Complete Divine Pride Class Stone & Enchantment Scanner
     getinventorylist;
     .@stone_count = 0;
@@ -257,8 +253,16 @@ prontera,164,169,4	script	Universal Enchanter	10182,{
 
     .@chosen_stone_id = .@valid_stone_id[.@stone_sel];
 
+    // An occupied enchant socket can be overwritten; the old stone is
+    // destroyed. Regular gear's card slots were left out of the menu.
+    .@replacing = (.@sock[.@sock_choice] > 0);
     mes "[Universal Enchanter]";
-    mes "Attach ^0055FF" + getitemname(.@chosen_stone_id) + "^000000 to ^0055FF" + getitemname(.@target_id) + "^000000?";
+    if (.@replacing) {
+        mes "Socket " + (.@sock_choice + 1) + " already holds ^0055FF" + getitemname(.@sock[.@sock_choice]) + "^000000.";
+        mes "Replace it with ^0055FF" + getitemname(.@chosen_stone_id) + "^000000 on ^0055FF" + getitemname(.@target_id) + "^000000? The old stone will be destroyed.";
+    } else {
+        mes "Attach ^0055FF" + getitemname(.@chosen_stone_id) + "^000000 to ^0055FF" + getitemname(.@target_id) + "^000000?";
+    }
     next;
 
     if (select("Yes, proceed:Cancel") == 2) close;
@@ -279,7 +283,7 @@ prontera,164,169,4	script	Universal Enchanter	10182,{
 
     specialeffect2 154;
     mes "[Universal Enchanter]";
-    mes "Enchantment successful!";
+    mes .@replacing ? "Enchantment replaced!" : "Enchantment successful!";
     close;
 
 // Add a slot (#111): one Slotting Advertisement turns an item from the
